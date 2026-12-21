@@ -1,5 +1,87 @@
 import SwiftUI
+import Combine
 
+// MARK: - MODELO Y MOTOR DEL JUEGO
+struct Jugador: Identifiable, Hashable {
+    let id = UUID()
+    let nombre: String
+    let colorAvatar: Color
+    var rajadas: Int = 0
+    
+    var inicial: String {
+        String(nombre.prefix(1)).uppercased()
+    }
+}
+
+@MainActor
+class MotorSinFiltro: ObservableObject {
+    @Published var jugadores: [Jugador] = []
+    
+    private let coloresDisponibles: [Color] = [
+        .pink, .orange, .purple, .blue, .mint, .indigo, .red, .teal
+    ]
+    
+    let bancoPreguntas = [
+        "{J1}, sé brutalmente honesto: ¿quién de esta habitación crees que tiene peor gusto vistiendo y por qué?",
+        "{J1}, si tuvieras que borrar de tu vida para siempre a {J2} o a tu ex más reciente, ¿a quién eliges?",
+        "{J1}, enseña ahora mismo tus últimas 3 búsquedas en Google o dale a 'Me rajo'.",
+        "{J1}, ¿cuál es la mentira más gorda que has soltado para escaquearte de quedar con alguien de aquí?",
+        "{J1}, mira fijamente a {J2} y dile cuál es su mayor defecto. Si te ríes o suavizas el golpe, te rajas.",
+        "{J1}, ¿a quién de este grupo le confiarías un secreto de vida o muerte y a quién NO se lo contarías jamás?",
+        "{J1}, ¿qué es lo más patético o arrastrado que has hecho por llamar la atención de alguien que te gustaba?",
+        "{J1}, si todos aquí tuvieran que votar quién tiene más probabilidades de acabar en la cárcel por una tontería, ¿por qué serías tú?",
+        "{J1}, confiesa algo que hayas hecho este mes y que te daría vergüenza ajena contarle a tus padres.",
+        "{J1}, abre tu galería y enseña la última foto que hiciste sin explicar el contexto, o pulsa 'Me rajo'.",
+        "{J1}, ¿alguna vez te ha caído mal alguien de esta sala al principio? Di quién y por qué.",
+        "{J1}, del 1 al 10, ¿qué nota le pones a {J2} ligando y qué consejo le darías para mejorar?"
+    ]
+    
+    let bancoRetosCastigo = [
+        "Deja que {J2} entre en tu Instagram y dé 'Me gusta' a una foto antigua (de hace más de un año) de quien quiera.",
+        "Manda un audio de 5 segundos al último chat de WhatsApp diciendo: 'Tenemos que hablar seriamente de lo de ayer' y no respondas en 10 minutos.",
+        "Deja que el grupo elija a un contacto de tu móvil y mándale un mensaje que diga únicamente: '¿Estás despierto/a?'.",
+        "Ponte de pie, mira a {J2} a los ojos y declárale tu amor eterno como si estuvieras en una telenovela durante 15 segundos sin reírte.",
+        "Enseña en voz alta el tiempo de uso de tu móvil hoy y qué aplicación has usado más horas esta semana.",
+        "Deja que {J2} te cambie el estado de WhatsApp o la biografía de Instagram durante las próximas 2 horas.",
+        "Llama por teléfono a la tercera persona de tu lista de llamadas recientes y dile 'Solo llamaba para decirte que eres increíble' y cuelga.",
+        "Lee en voz alta el último mensaje enviado y recibido en tu chat más reciente de WhatsApp o Instagram."
+    ]
+    
+    func agregarJugador(nombre: String) {
+        let limpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !limpio.isEmpty else { return }
+        let color = coloresDisponibles[jugadores.count % coloresDisponibles.count]
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+            jugadores.append(Jugador(nombre: limpio, colorAvatar: color))
+        }
+    }
+    
+    func generarPreguntaPara(indiceTurno: Int) -> String {
+        guard !jugadores.isEmpty else { return "" }
+        let jugador1 = jugadores[indiceTurno % jugadores.count]
+        let otros = jugadores.filter { $0.id != jugador1.id }
+        let jugador2 = otros.randomElement() ?? jugador1
+        
+        let plantilla = bancoPreguntas.randomElement() ?? ""
+        return plantilla
+            .replacingOccurrences(of: "{J1}", with: jugador1.nombre)
+            .replacingOccurrences(of: "{J2}", with: jugador2.nombre)
+    }
+    
+    func generarRetoCastigoPara(indiceTurno: Int) -> String {
+        guard !jugadores.isEmpty else { return "" }
+        let jugador1 = jugadores[indiceTurno % jugadores.count]
+        let otros = jugadores.filter { $0.id != jugador1.id }
+        let jugador2 = otros.randomElement() ?? jugador1
+        
+        let plantilla = bancoRetosCastigo.randomElement() ?? ""
+        return plantilla
+            .replacingOccurrences(of: "{J1}", with: jugador1.nombre)
+            .replacingOccurrences(of: "{J2}", with: jugador2.nombre)
+    }
+}
+
+// MARK: - VISTA PRINCIPAL
 struct ContentView: View {
     @StateObject private var motor = MotorSinFiltro()
     @State private var enPartida = false
@@ -22,7 +104,7 @@ struct ContentView: View {
     }
 }
 
-// PANTALLA 1: Entrada rápida de nombres con diseño limpio
+// MARK: - PANTALLA 1: REGISTRO DE JUGADORES
 struct RegistroJugadoresView: View {
     @ObservedObject var motor: MotorSinFiltro
     @Binding var enPartida: Bool
@@ -162,7 +244,7 @@ struct RegistroJugadoresView: View {
     }
 }
 
-// PANTALLA 2: Tarjeta de pregunta limpia y gestión de jugadores en vivo
+// MARK: - PANTALLA 2: PARTIDA
 struct PartidaView: View {
     @ObservedObject var motor: MotorSinFiltro
     @Binding var enPartida: Bool
@@ -183,7 +265,6 @@ struct PartidaView: View {
     
     var body: some View {
         VStack(spacing: 24) {
-            // Barra superior minimalista
             HStack {
                 Button {
                     enPartida = false
@@ -209,7 +290,6 @@ struct PartidaView: View {
                 
                 Spacer()
                 
-                // Botón para quitar o añadir jugadores en mitad de la partida
                 Button {
                     mostrarGestionJugadores = true
                 } label: {
@@ -228,7 +308,6 @@ struct PartidaView: View {
             .padding(.horizontal)
             .padding(.top, 8)
             
-            // Indicador de turno del jugador
             VStack(spacing: 10) {
                 Circle()
                     .fill(jugadorActual.colorAvatar.gradient)
@@ -245,7 +324,6 @@ struct PartidaView: View {
                     .foregroundColor(.white)
             }
             
-            // Tarjeta central limpia
             ZStack {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
@@ -282,7 +360,6 @@ struct PartidaView: View {
             
             Spacer()
             
-            // Botones inferiores
             VStack(spacing: 14) {
                 Button {
                     let impact = UIImpactFeedbackGenerator(style: .light)
@@ -335,12 +412,10 @@ struct PartidaView: View {
         }
         .sheet(isPresented: $mostrarGestionJugadores) {
             GestionJugadoresEnVivoView(motor: motor) {
-                // Si quedan menos de 2 jugadores, volvemos al inicio
                 if motor.jugadores.count < 2 {
                     mostrarGestionJugadores = false
                     enPartida = false
                 } else {
-                    // Regeneramos la pregunta para evitar que mencione a alguien que ya se fue
                     preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
                 }
             }
@@ -368,7 +443,7 @@ struct PartidaView: View {
     }
 }
 
-// PANTALLA MODAL: Quitar o añadir jugadores sin cortar la partida
+// MARK: - MODAL GESTIÓN JUGADORES
 struct GestionJugadoresEnVivoView: View {
     @ObservedObject var motor: MotorSinFiltro
     @Environment(\.dismiss) var dismiss
@@ -386,7 +461,6 @@ struct GestionJugadoresEnVivoView: View {
                     .foregroundColor(.white)
                     .padding(.top, 24)
                 
-                // Opción rápida para añadir a alguien que llegue tarde
                 HStack(spacing: 10) {
                     TextField("Añadir jugador tardón...", text: $nuevoNombre)
                         .padding(.horizontal, 14)
@@ -478,7 +552,7 @@ struct GestionJugadoresEnVivoView: View {
     }
 }
 
-// PANTALLA 3: Modal elegante con el reto obligatorio
+// MARK: - MODAL RETO OBLIGATORIO
 struct RetoCastigoView: View {
     let jugador: Jugador
     let reto: String
