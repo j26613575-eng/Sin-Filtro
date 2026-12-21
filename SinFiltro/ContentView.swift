@@ -127,7 +127,7 @@ struct RegistroJugadoresView: View {
                 
                 Text("Responde con la verdad o cumple el castigo.")
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundStyle(Color(white: 1.0, opacity: 0.6))
             }
             .padding(.top, 20)
             
@@ -135,11 +135,11 @@ struct RegistroJugadoresView: View {
                 TextField("Escribe un nombre...", text: $nombreNuevo)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
-                    .background(Color.white.opacity(0.08))
+                    .background(Color(white: 1.0, opacity: 0.08))
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                            .stroke(Color(white: 1.0, opacity: 0.12), lineWidth: 1)
                     )
                     .focused($campoEnfocado)
                     .submitLabel(.done)
@@ -150,7 +150,7 @@ struct RegistroJugadoresView: View {
                 Button(action: añadir) {
                     Image(systemName: "plus")
                         .font(.title3.bold())
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .frame(width: 50, height: 50)
                         .background(
                             LinearGradient(colors: [.pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -167,10 +167,10 @@ struct RegistroJugadoresView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "person.2.fill")
                         .font(.system(size: 40))
-                        .foregroundColor(.white.opacity(0.2))
+                        .foregroundStyle(Color(white: 1.0, opacity: 0.2))
                     Text("Añade al menos 2 jugadores para empezar")
                         .font(.footnote)
-                        .foregroundColor(.white.opacity(0.4))
+                        .foregroundStyle(Color(white: 1.0, opacity: 0.4))
                 }
                 Spacer()
             } else {
@@ -184,12 +184,12 @@ struct RegistroJugadoresView: View {
                                     .overlay(
                                         Text(jugador.inicial)
                                             .font(.headline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundStyle(.white)
                                     )
                                 
                                 Text(jugador.nombre)
                                     .font(.body.weight(.semibold))
-                                    .foregroundColor(.white)
+                                    .foregroundStyle(.white)
                                 
                                 Spacer()
                                 
@@ -199,13 +199,13 @@ struct RegistroJugadoresView: View {
                                     }
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                        .foregroundColor(.white.opacity(0.3))
+                                        .foregroundStyle(Color(white: 1.0, opacity: 0.3))
                                         .font(.title3)
                                 }
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.06))
+                            .background(Color(white: 1.0, opacity: 0.06))
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
@@ -222,14 +222,14 @@ struct RegistroJugadoresView: View {
                 Text("EMPEZAR PARTIDA")
                     .font(.headline.bold())
                     .tracking(1)
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
                     .background(
                         LinearGradient(colors: [.pink, .orange], startPoint: .leading, endPoint: .trailing)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: .pink.opacity(0.35), radius: 12, y: 6)
+                    .shadow(color: Color.pink.opacity(0.35), radius: 12, y: 6)
             }
             .disabled(motor.jugadores.count < 2)
             .opacity(motor.jugadores.count < 2 ? 0.4 : 1)
@@ -274,7 +274,7 @@ struct PartidaView: View {
                         Text("Salir")
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundStyle(Color(white: 1.0, opacity: 0.6))
                 }
                 
                 Spacer()
@@ -282,10 +282,10 @@ struct PartidaView: View {
                 Text("RONDA \(turno + 1)")
                     .font(.caption.bold())
                     .tracking(1.2)
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundStyle(Color(white: 1.0, opacity: 0.7))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.08))
+                    .background(Color(white: 1.0, opacity: 0.08))
                     .clipShape(Capsule())
                 
                 Spacer()
@@ -298,7 +298,7 @@ struct PartidaView: View {
                         Text("\(motor.jugadores.count)")
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.orange)
+                    .foregroundStyle(.orange)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(Color.orange.opacity(0.15))
@@ -315,39 +315,39 @@ struct PartidaView: View {
                     .overlay(
                         Text(jugadorActual.inicial)
                             .font(.title2.bold())
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                     )
                     .shadow(color: jugadorActual.colorAvatar.opacity(0.5), radius: 10)
                 
                 Text("Turno de \(jugadorActual.nombre)")
                     .font(.title2.bold())
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
             }
             
             ZStack {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.11), Color.white.opacity(0.05)],
+                            colors: [Color(white: 1.0, opacity: 0.11), Color(white: 1.0, opacity: 0.05)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .stroke(Color.white.opacity(0.15), lineWidth: 1)
+                            .stroke(Color(white: 1.0, opacity: 0.15), lineWidth: 1)
                     )
-                    .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
+                    .shadow(color: Color.black.opacity(0.3), radius: 20, y: 10)
                 
                 VStack(spacing: 16) {
                     Text("VERDAD INCÓMODA")
                         .font(.caption.bold())
                         .tracking(1.5)
-                        .foregroundColor(.orange)
+                        .foregroundStyle(.orange)
                     
                     Text(preguntaActual)
                         .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
                         .padding(.horizontal, 24)
@@ -371,7 +371,7 @@ struct PartidaView: View {
                         Text("Respondida")
                     }
                     .font(.headline.bold())
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
                     .background(Color.green.opacity(0.85))
@@ -386,14 +386,14 @@ struct PartidaView: View {
                         Text("ME RAJO (RETO OBLIGATORIO)")
                     }
                     .font(.headline.bold())
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
                     .background(
                         LinearGradient(colors: [.red, .pink], startPoint: .leading, endPoint: .trailing)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .shadow(color: .red.opacity(0.35), radius: 10, y: 5)
+                    .shadow(color: Color.red.opacity(0.35), radius: 10, y: 5)
                 }
             }
             .padding(.horizontal)
@@ -458,14 +458,14 @@ struct GestionJugadoresEnVivoView: View {
             VStack(spacing: 20) {
                 Text("Jugadores en partida")
                     .font(.title3.bold())
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .padding(.top, 24)
                 
                 HStack(spacing: 10) {
                     TextField("Añadir jugador tardón...", text: $nuevoNombre)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.08))
+                        .background(Color(white: 1.0, opacity: 0.08))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     
                     Button {
@@ -475,7 +475,7 @@ struct GestionJugadoresEnVivoView: View {
                     } label: {
                         Image(systemName: "plus")
                             .bold()
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                             .frame(width: 44, height: 44)
                             .background(Color.orange)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -494,17 +494,17 @@ struct GestionJugadoresEnVivoView: View {
                                     .overlay(
                                         Text(jugador.inicial)
                                             .font(.subheadline.bold())
-                                            .foregroundColor(.white)
+                                            .foregroundStyle(.white)
                                     )
                                 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(jugador.nombre)
                                         .font(.body.weight(.semibold))
-                                        .foregroundColor(.white)
+                                        .foregroundStyle(.white)
                                     if jugador.rajadas > 0 {
                                         Text("Se ha rajado \(jugador.rajadas) \(jugador.rajadas == 1 ? "vez" : "veces")")
                                             .font(.caption)
-                                            .foregroundColor(.red.opacity(0.8))
+                                            .foregroundStyle(Color.red.opacity(0.8))
                                     }
                                 }
                                 
@@ -518,7 +518,7 @@ struct GestionJugadoresEnVivoView: View {
                                 } label: {
                                     Text("Quitar")
                                         .font(.caption.bold())
-                                        .foregroundColor(.red)
+                                        .foregroundStyle(.red)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
                                         .background(Color.red.opacity(0.15))
@@ -527,7 +527,7 @@ struct GestionJugadoresEnVivoView: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.06))
+                            .background(Color(white: 1.0, opacity: 0.06))
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
@@ -539,10 +539,10 @@ struct GestionJugadoresEnVivoView: View {
                 } label: {
                     Text("Volver al juego")
                         .font(.headline.bold())
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color.white.opacity(0.12))
+                        .background(Color(white: 1.0, opacity: 0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .padding(.horizontal)
@@ -568,22 +568,22 @@ struct RetoCastigoView: View {
                     Text("🔥 RETO DE CASTIGO 🔥")
                         .font(.caption.bold())
                         .tracking(2)
-                        .foregroundColor(.red)
+                        .foregroundStyle(.red)
                     
                     Text("\(jugador.nombre) se ha rajado")
                         .font(.title2.bold())
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                 }
                 .padding(.top, 24)
                 
                 Text(reto)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
                     .padding(24)
                     .frame(maxWidth: .infinity)
-                    .background(Color.white.opacity(0.07))
+                    .background(Color(white: 1.0, opacity: 0.07))
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -600,7 +600,7 @@ struct RetoCastigoView: View {
                 } label: {
                     Text("Reto cumplido, siguiente turno")
                         .font(.headline.bold())
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(
