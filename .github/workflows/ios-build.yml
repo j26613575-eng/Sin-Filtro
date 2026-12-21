@@ -1,0 +1,41 @@
+name: Generar IPA Sin Filtro
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen y generar proyecto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Compilar App para iPhone real (sin firmar)
+        run: |
+          xcodebuild -project SinFiltro.xcodeproj \
+            -scheme SinFiltro \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Empaquetar archivo .IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/SinFiltro.app Payload/
+          zip -r SinFiltro.ipa Payload
+
+      - name: Subir SinFiltro.ipa para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: SinFiltro-IPA
+          path: SinFiltro.ipa
