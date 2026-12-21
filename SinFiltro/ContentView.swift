@@ -1,5 +1,40 @@
 import SwiftUI
 import Combine
+import AVFoundation
+
+// MARK: - MOTOR DE VOZ (NARRADOR DRAMÁTICO)
+@MainActor
+class NarradorVoz: ObservableObject {
+    private let sintetizador = AVSpeechSynthesizer()
+    @Published var vozActiva = true
+    
+    func leer(_ texto: String, esCastigo: Bool = false) {
+        guard vozActiva else { return }
+        sintetizador.stopSpeaking(at: .immediate)
+        
+        // Limpiamos emojis para que la voz los lea fluido
+        let textoLimpio = texto.replacingOccurrences(of: "🔥", with: "")
+        let utterance = AVSpeechUtterance(string: textoLimpio)
+        utterance.voice = AVSpeechSynthesisVoice(language: "es-ES")
+        
+        if esCastigo {
+            // Tono más grave y dramático para los castigos
+            utterance.pitchMultiplier = 0.85
+            utterance.rate = 0.48
+        } else {
+            // Tono natural y con ritmo de presentador
+            utterance.pitchMultiplier = 1.05
+            utterance.rate = 0.50
+        }
+        utterance.volume = 1.0
+        
+        sintetizador.speak(utterance)
+    }
+    
+    func callar() {
+        sintetizador.stopSpeaking(at: .immediate)
+    }
+}
 
 // MARK: - MODELO Y MOTOR DEL JUEGO
 struct Jugador: Identifiable, Hashable {
@@ -21,30 +56,36 @@ class MotorSinFiltro: ObservableObject {
         .pink, .orange, .purple, .blue, .mint, .indigo, .red, .teal
     ]
     
+    // Banco de preguntas incómodas y de pura risa
     let bancoPreguntas = [
-        "{J1}, sé brutalmente honesto: ¿quién de esta habitación crees que tiene peor gusto vistiendo y por qué?",
-        "{J1}, si tuvieras que borrar de tu vida para siempre a {J2} o a tu ex más reciente, ¿a quién eliges?",
-        "{J1}, enseña ahora mismo tus últimas 3 búsquedas en Google o dale a 'Me rajo'.",
-        "{J1}, ¿cuál es la mentira más gorda que has soltado para escaquearte de quedar con alguien de aquí?",
-        "{J1}, mira fijamente a {J2} y dile cuál es su mayor defecto. Si te ríes o suavizas el golpe, te rajas.",
-        "{J1}, ¿a quién de este grupo le confiarías un secreto de vida o muerte y a quién NO se lo contarías jamás?",
-        "{J1}, ¿qué es lo más patético o arrastrado que has hecho por llamar la atención de alguien que te gustaba?",
-        "{J1}, si todos aquí tuvieran que votar quién tiene más probabilidades de acabar en la cárcel por una tontería, ¿por qué serías tú?",
-        "{J1}, confiesa algo que hayas hecho este mes y que te daría vergüenza ajena contarle a tus padres.",
-        "{J1}, abre tu galería y enseña la última foto que hiciste sin explicar el contexto, o pulsa 'Me rajo'.",
-        "{J1}, ¿alguna vez te ha caído mal alguien de esta sala al principio? Di quién y por qué.",
-        "{J1}, del 1 al 10, ¿qué nota le pones a {J2} ligando y qué consejo le darías para mejorar?"
+        "{J1}, ¿cuál ha sido el momento más 'tierra trágame' de tu vida en un baño ajeno o público? Cuéntalo con detalles.",
+        "{J1}, sé sincero: si {J2} y tú os quedáis atrapados en una isla desierta, ¿cuántos días tardarías en comértelo y por qué?",
+        "{J1}, imita ahora mismo la cara y el sonido que haces cuando te das un golpe en el dedo pequeño del pie, o pulsa Me rajo.",
+        "{J1}, ¿cuál es la excusa más patética y ridícula que has inventado para no quedar con alguien o salir de una cita?",
+        "{J1}, enseña la foto más vergonzosa, fea o rara que tengas en tu galería de este mes, o dale a Me rajo.",
+        "{J1}, si tu historial de búsquedas de Google se proyectara ahora mismo en la pared, ¿por qué búsqueda pedirías perdón primero?",
+        "{J1}, mira fijamente a {J2} y dile qué animal te recuerda su cara cuando está recién levantado. Si te ríes antes de decirlo, te rajas.",
+        "{J1}, ¿alguna vez has saludado con entusiasmo por la calle a alguien que NO te estaba saludando a ti? Representa cómo disimulaste.",
+        "{J1}, confiesa cuál es tu talento más inútil o absurdo y demuéstralo ahora mismo delante de todos.",
+        "{J1}, si tuvieras que elegir a alguien de esta sala para que gestione tu cuenta bancaria durante un año, ¿a quién elegirías y a quién NO dejarías ni 5 euros?",
+        "{J1}, cuenta la vez que más vergüenza ajena sentiste por culpa de un amigo o familiar en público.",
+        "{J1}, ¿qué es lo más infantil que sigues haciendo a escondidas cuando crees que nadie te mira?",
+        "{J1}, si {J2} fuera el protagonista de una película de terror, ¿por qué tontería moriría en los primeros cinco minutos?",
+        "{J1}, lee en voz alta el último audio que mandaste por WhatsApp pero con voz de tráiler de película de acción."
     ]
     
+    // Banco de retos de risa e incómodos cuando alguien pulsa "¡ME RAJO!"
     let bancoRetosCastigo = [
-        "Deja que {J2} entre en tu Instagram y dé 'Me gusta' a una foto antigua (de hace más de un año) de quien quiera.",
-        "Manda un audio de 5 segundos al último chat de WhatsApp diciendo: 'Tenemos que hablar seriamente de lo de ayer' y no respondas en 10 minutos.",
-        "Deja que el grupo elija a un contacto de tu móvil y mándale un mensaje que diga únicamente: '¿Estás despierto/a?'.",
-        "Ponte de pie, mira a {J2} a los ojos y declárale tu amor eterno como si estuvieras en una telenovela durante 15 segundos sin reírte.",
-        "Enseña en voz alta el tiempo de uso de tu móvil hoy y qué aplicación has usado más horas esta semana.",
-        "Deja que {J2} te cambie el estado de WhatsApp o la biografía de Instagram durante las próximas 2 horas.",
-        "Llama por teléfono a la tercera persona de tu lista de llamadas recientes y dile 'Solo llamaba para decirte que eres increíble' y cuelga.",
-        "Lee en voz alta el último mensaje enviado y recibido en tu chat más reciente de WhatsApp o Instagram."
+        "Ponte de pie, mira a {J2} a los ojos y pídele matrimonio como si estuvieras en una telenovela mexicana llorando, durante 15 segundos sin reírte.",
+        "Manda un audio de 4 segundos al último chat de WhatsApp diciendo únicamente: 'Ya he escondido el paquete, no mires atrás' y guarda el móvil 10 minutos.",
+        "Habla con acento extranjero exagerado (el que elija {J2}) cada vez que abras la boca hasta que te vuelva a tocar turno.",
+        "Deja que {J2} te haga el peinado más ridículo posible con lo que haya por aquí y aguanta así toda la partida.",
+        "Haz tu mejor imitación de un dinosaurio pidiendo un café en un bar durante 15 segundos. Si no das risa, repites.",
+        "Deja que el grupo elija a un contacto de tu WhatsApp y mándale solo este mensaje: 'Tenemos que hablar de lo del martes...'.",
+        "Ponte en medio de la sala y haz el baile más ridículo que sepas sin música durante 15 segundos mientras todos te miran serios.",
+        "Deja que {J2} entre en tu Instagram y dé Me gusta a una foto de hace más de dos años de quien él decida.",
+        "Di un trabalenguas rápido tres veces seguidas; si te trabas una sola vez, tienes que darle un abrazo dramático a {J2} pidiéndole perdón.",
+        "Canta el estribillo de tu canción favorita como si estuvieras cantando ópera en un teatro lleno."
     ]
     
     func agregarJugador(nombre: String) {
@@ -90,6 +131,7 @@ class MotorSinFiltro: ObservableObject {
 // MARK: - VISTA PRINCIPAL
 struct ContentView: View {
     @StateObject private var motor = MotorSinFiltro()
+    @StateObject private var narrador = NarradorVoz()
     @State private var enPartida = false
     
     var body: some View {
@@ -98,7 +140,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
             
             if enPartida {
-                PartidaView(motor: motor, enPartida: $enPartida)
+                PartidaView(motor: motor, narrador: narrador, enPartida: $enPartida)
             } else {
                 RegistroJugadoresView(motor: motor, enPartida: $enPartida)
             }
@@ -129,7 +171,7 @@ struct RegistroJugadoresView: View {
                         )
                     )
                 
-                Text("Responde con la verdad o cumple el castigo.")
+                Text("Sube el volumen. Responde o cumple el castigo.")
                     .font(.subheadline)
                     .foregroundStyle(Color(white: 1.0, opacity: 0.6))
             }
@@ -245,9 +287,10 @@ struct RegistroJugadoresView: View {
     }
 }
 
-// MARK: - PANTALLA 2: PARTIDA
+// MARK: - PANTALLA 2: PARTIDA CON VOZ
 struct PartidaView: View {
     @ObservedObject var motor: MotorSinFiltro
+    @ObservedObject var narrador: NarradorVoz
     @Binding var enPartida: Bool
     
     @State private var turno = 0
@@ -268,6 +311,7 @@ struct PartidaView: View {
         VStack(spacing: 24) {
             HStack {
                 Button {
+                    narrador.callar()
                     enPartida = false
                 } label: {
                     HStack(spacing: 4) {
@@ -291,19 +335,39 @@ struct PartidaView: View {
                 
                 Spacer()
                 
-                Button {
-                    mostrarGestionJugadores = true
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "person.crop.circle.badge.minus")
-                        Text("\(motor.jugadores.count)")
+                HStack(spacing: 8) {
+                    // Botón activar/silenciar voz
+                    Button {
+                        narrador.vozActiva.toggle()
+                        if narrador.vozActiva {
+                            narrador.leer(preguntaActual)
+                        } else {
+                            narrador.callar()
+                        }
+                    } label: {
+                        Image(systemName: narrador.vozActiva ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(narrador.vozActiva ? .pink : .gray)
+                            .padding(8)
+                            .background(Color(white: 1.0, opacity: 0.08))
+                            .clipShape(Circle())
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color(red: 1.0, green: 0.55, blue: 0.0, opacity: 0.15))
-                    .clipShape(Capsule())
+                    
+                    // Botón quitar/añadir jugadores
+                    Button {
+                        mostrarGestionJugadores = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.crop.circle.badge.minus")
+                            Text("\(motor.jugadores.count)")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color(red: 1.0, green: 0.55, blue: 0.0, opacity: 0.15))
+                        .clipShape(Capsule())
+                    }
                 }
             }
             .padding(.horizontal)
@@ -324,6 +388,7 @@ struct PartidaView: View {
                     .foregroundStyle(.white)
             }
             
+            // Tarjeta central (tocarla repite la voz en alto)
             ZStack {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
@@ -350,12 +415,20 @@ struct PartidaView: View {
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
                         .padding(.horizontal, 24)
+                    
+                    Label("Toca para repetir voz", systemImage: "waveform")
+                        .font(.caption2)
+                        .foregroundStyle(Color(white: 1.0, opacity: 0.35))
+                        .padding(.top, 4)
                 }
-                .padding(.vertical, 30)
+                .padding(.vertical, 26)
             }
-            .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 340)
+            .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 350)
             .padding(.horizontal)
             .rotation3DEffect(.degrees(rotacionTarjeta), axis: (x: 0, y: 1, z: 0))
+            .onTapGesture {
+                narrador.leer(preguntaActual)
+            }
             
             Spacer()
             
@@ -399,9 +472,10 @@ struct PartidaView: View {
         }
         .onAppear {
             preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
+            narrador.leer(preguntaActual)
         }
         .sheet(isPresented: $mostrarReto) {
-            RetoCastigoView(jugador: jugadorActual, reto: retoActual) {
+            RetoCastigoView(jugador: jugadorActual, reto: retoActual, narrador: narrador) {
                 mostrarReto = false
                 siguienteTurno()
             }
@@ -411,10 +485,12 @@ struct PartidaView: View {
         .sheet(isPresented: $mostrarGestionJugadores) {
             GestionJugadoresEnVivoView(motor: motor) {
                 if motor.jugadores.count < 2 {
+                    narrador.callar()
                     mostrarGestionJugadores = false
                     enPartida = false
                 } else {
                     preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
+                    narrador.leer(preguntaActual)
                 }
             }
             .presentationDetents([.medium, .large])
@@ -428,6 +504,7 @@ struct PartidaView: View {
         }
         turno += 1
         preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
+        narrador.leer(preguntaActual)
     }
     
     private func activarCastigo() {
@@ -437,6 +514,7 @@ struct PartidaView: View {
         let indice = turno % motor.jugadores.count
         motor.jugadores[indice].rajadas += 1
         retoActual = motor.generarRetoCastigoPara(indiceTurno: turno)
+        narrador.leer("¡\(jugadorActual.nombre) se ha rajado! Castigo obligatorio: \(retoActual)", esCastigo: true)
         mostrarReto = true
     }
 }
@@ -552,6 +630,7 @@ struct GestionJugadoresEnVivoView: View {
 struct RetoCastigoView: View {
     let jugador: Jugador
     let reto: String
+    @ObservedObject var narrador: NarradorVoz
     let alCompletar: () -> Void
     
     var body: some View {
@@ -586,6 +665,9 @@ struct RetoCastigoView: View {
                             .stroke(Color(red: 1.0, green: 0.2, blue: 0.2, opacity: 0.4), lineWidth: 1.5)
                     )
                     .padding(.horizontal)
+                    .onTapGesture {
+                        narrador.leer(reto, esCastigo: true)
+                    }
                 
                 Spacer()
                 
