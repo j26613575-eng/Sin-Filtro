@@ -93,10 +93,8 @@ struct ContentView: View {
             
             if enPartida {
                 PartidaView(motor: motor, enPartida: $enPartida)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else {
                 RegistroJugadoresView(motor: motor, enPartida: $enPartida)
-                    .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
@@ -229,7 +227,6 @@ struct RegistroJugadoresView: View {
                         LinearGradient(colors: [.pink, .orange], startPoint: .leading, endPoint: .trailing)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: Color.pink.opacity(0.35), radius: 12, y: 6)
             }
             .disabled(motor.jugadores.count < 2)
             .opacity(motor.jugadores.count < 2 ? 0.4 : 1)
@@ -301,7 +298,7 @@ struct PartidaView: View {
                     .foregroundStyle(.orange)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color.orange.opacity(0.15))
+                    .background(Color(red: 1.0, green: 0.55, blue: 0.0, opacity: 0.15))
                     .clipShape(Capsule())
                 }
             }
@@ -317,7 +314,6 @@ struct PartidaView: View {
                             .font(.title2.bold())
                             .foregroundStyle(.white)
                     )
-                    .shadow(color: jugadorActual.colorAvatar.opacity(0.5), radius: 10)
                 
                 Text("Turno de \(jugadorActual.nombre)")
                     .font(.title2.bold())
@@ -337,7 +333,6 @@ struct PartidaView: View {
                         RoundedRectangle(cornerRadius: 28, style: .continuous)
                             .stroke(Color(white: 1.0, opacity: 0.15), lineWidth: 1)
                     )
-                    .shadow(color: Color.black.opacity(0.3), radius: 20, y: 10)
                 
                 VStack(spacing: 16) {
                     Text("VERDAD INCÓMODA")
@@ -374,7 +369,7 @@ struct PartidaView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
-                    .background(Color.green.opacity(0.85))
+                    .background(Color(red: 0.15, green: 0.75, blue: 0.35))
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 
@@ -393,7 +388,6 @@ struct PartidaView: View {
                         LinearGradient(colors: [.red, .pink], startPoint: .leading, endPoint: .trailing)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .shadow(color: Color.red.opacity(0.35), radius: 10, y: 5)
                 }
             }
             .padding(.horizontal)
@@ -504,7 +498,7 @@ struct GestionJugadoresEnVivoView: View {
                                     if jugador.rajadas > 0 {
                                         Text("Se ha rajado \(jugador.rajadas) \(jugador.rajadas == 1 ? "vez" : "veces")")
                                             .font(.caption)
-                                            .foregroundStyle(Color.red.opacity(0.8))
+                                            .foregroundStyle(Color(red: 1.0, green: 0.3, blue: 0.3))
                                     }
                                 }
                                 
@@ -521,7 +515,7 @@ struct GestionJugadoresEnVivoView: View {
                                         .foregroundStyle(.red)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
-                                        .background(Color.red.opacity(0.15))
+                                        .background(Color(red: 1.0, green: 0.2, blue: 0.2, opacity: 0.15))
                                         .clipShape(Capsule())
                                 }
                             }
@@ -587,7 +581,7 @@ struct RetoCastigoView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(Color.red.opacity(0.4), lineWidth: 1.5)
+                            .stroke(Color(red: 1.0, green: 0.2, blue: 0.2, opacity: 0.4), lineWidth: 1.5)
                     )
                     .padding(.horizontal)
                 
