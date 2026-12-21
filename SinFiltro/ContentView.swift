@@ -5,273 +5,538 @@ struct ContentView: View {
     @State private var enPartida = false
     
     var body: some View {
-        NavigationStack {
+        ZStack {
+            Color(red: 0.06, green: 0.06, blue: 0.09)
+                .ignoresSafeArea()
+            
             if enPartida {
                 PartidaView(motor: motor, enPartida: $enPartida)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else {
                 RegistroJugadoresView(motor: motor, enPartida: $enPartida)
+                    .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
+        .animation(.easeInOut(duration: 0.25), value: enPartida)
     }
 }
 
-// PANTALLA 1: Añadir jugadores y hacerse el selfie
+// PANTALLA 1: Entrada rápida de nombres con diseño limpio
 struct RegistroJugadoresView: View {
     @ObservedObject var motor: MotorSinFiltro
     @Binding var enPartida: Bool
-    
     @State private var nombreNuevo = ""
-    @State private var selfieTemporal: UIImage?
-    @State private var mostrarCamara = false
-    @State private var procesandoFoto = false
+    @FocusState private var campoEnfocado: Bool
     
     var body: some View {
-        VStack(spacing: 20) {
-            Text("SIN FILTRO")
-                .font(.system(size: 40, weight: .black, design: .rounded))
-                .foregroundStyle(.linearGradient(colors: [.pink, .orange], startPoint: .leading, endPoint: .trailing))
-            
-            Text("Hazte un selfie. Si te rajas, tu carrete habla por ti.")
-                .font(.subheadline)
-                .foregroundColor(.gray)
-                .multilineTextAlignment(.center)
-            
-            // Formulario para añadir jugador
-            HStack {
-                TextField("Nombre del jugador...", text: $nombreNuevo)
-                    .textFieldStyle(.roundedBorder)
+        VStack(spacing: 24) {
+            VStack(spacing: 8) {
+                Text("SIN FILTRO")
+                    .font(.system(size: 42, weight: .black, design: .rounded))
+                    .tracking(1.5)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color(red: 1.0, green: 0.25, blue: 0.55), Color(red: 1.0, green: 0.55, blue: 0.2)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
                 
-                Button {
-                    mostrarCamara = true
-                } label: {
-                    Label("Selfie", systemImage: "camera.fill")
-                        .bold()
+                Text("Responde con la verdad o cumple el castigo.")
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            .padding(.top, 20)
+            
+            HStack(spacing: 12) {
+                TextField("Escribe un nombre...", text: $nombreNuevo)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                    )
+                    .focused($campoEnfocado)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        añadir()
+                    }
+                
+                Button(action: añadir) {
+                    Image(systemName: "plus")
+                        .font(.title3.bold())
+                        .foregroundColor(.white)
+                        .frame(width: 50, height: 50)
+                        .background(
+                            LinearGradient(colors: [.pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
-                .disabled(nombreNuevo.trimmingCharacters(in: .whitespaces).isEmpty || procesandoFoto)
+                .disabled(nombreNuevo.trimmingCharacters(in: .whitespaces).isEmpty)
+                .opacity(nombreNuevo.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
             }
             .padding(.horizontal)
             
-            // Lista de jugadores registrados
-            List(motor.jugadores) { jugador in
-                HStack(spacing: 15) {
-                    Image(uiImage: jugador.selfieInicial)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 50, height: 50)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Color.orange, lineWidth: 2))
-                    
-                    Text(jugador.nombre)
-                        .font(.headline)
-                    
-                    Spacer()
-                    
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundColor(.green)
+            if motor.jugadores.isEmpty {
+                Spacer()
+                VStack(spacing: 12) {
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 40))
+                        .foregroundColor(.white.opacity(0.2))
+                    Text("Añade al menos 2 jugadores para empezar")
+                        .font(.footnote)
+                        .foregroundColor(.white.opacity(0.4))
                 }
-            }
-            .listStyle(.plain)
-            
-            // Botón para arrancar
-            if motor.escaneando {
-                VStack(spacing: 8) {
-                    ProgressView(value: motor.progresoEscaneo)
-                        .tint(.pink)
-                    Text("Buscando vuestras peores caras en la galería...")
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                }
-                .padding()
+                Spacer()
             } else {
-                Button {
-                    Task {
-                        await motor.escanearGaleria()
-                        enPartida = true
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
+                            HStack(spacing: 14) {
+                                Circle()
+                                    .fill(jugador.colorAvatar.gradient)
+                                    .frame(width: 40, height: 40)
+                                    .overlay(
+                                        Text(jugador.inicial)
+                                            .font(.headline.bold())
+                                            .foregroundColor(.white)
+                                    )
+                                
+                                Text(jugador.nombre)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundColor(.white)
+                                
+                                Spacer()
+                                
+                                Button {
+                                    withAnimation {
+                                        motor.jugadores.remove(at: index)
+                                    }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.white.opacity(0.3))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.06))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
                     }
-                } label: {
-                    Text("EMPEZAR PARTIDA (\(motor.jugadores.count))")
-                        .font(.headline).bold()
-                        .frame(maxWidth: .infinity)
-                        .padding()
+                    .padding(.horizontal)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.pink)
-                .disabled(motor.jugadores.count < 2)
-                .padding()
             }
-        }
-        .sheet(isPresented: $mostrarCamara) {
-            CamaraSelfie(imagenCapturada: $selfieTemporal)
-        }
-        .onChange(of: selfieTemporal) { _, nuevaFoto in
-            guard let foto = nuevaFoto else { return }
-            procesandoFoto = true
-            Task {
-                await motor.registrarJugador(nombre: nombreNuevo.trimmingCharacters(in: .whitespaces), selfie: foto)
-                nombreNuevo = ""
-                selfieTemporal = nil
-                procesandoFoto = false
+            
+            Button {
+                campoEnfocado = false
+                let impact = UIImpactFeedbackGenerator(style: .medium)
+                impact.impactOccurred()
+                enPartida = true
+            } label: {
+                Text("EMPEZAR PARTIDA")
+                    .font(.headline.bold())
+                    .tracking(1)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .background(
+                        LinearGradient(colors: [.pink, .orange], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .shadow(color: .pink.opacity(0.35), radius: 12, y: 6)
             }
+            .disabled(motor.jugadores.count < 2)
+            .opacity(motor.jugadores.count < 2 ? 0.4 : 1)
+            .padding(.horizontal)
+            .padding(.bottom, 16)
         }
+    }
+    
+    private func añadir() {
+        motor.agregarJugador(nombre: nombreNuevo)
+        nombreNuevo = ""
     }
 }
 
-// PANTALLA 2: Turnos, preguntas y botón "¡ME RAJO!"
+// PANTALLA 2: Tarjeta de pregunta limpia y gestión de jugadores en vivo
 struct PartidaView: View {
     @ObservedObject var motor: MotorSinFiltro
     @Binding var enPartida: Bool
     
     @State private var turno = 0
     @State private var preguntaActual = ""
-    @State private var mostrarCastigo = false
-    @State private var fotoCastigo: UIImage?
+    @State private var mostrarReto = false
+    @State private var retoActual = ""
+    @State private var rotacionTarjeta = 0.0
+    @State private var mostrarGestionJugadores = false
     
     var jugadorActual: Jugador {
-        motor.jugadores[turno % motor.jugadores.count]
+        guard !motor.jugadores.isEmpty else {
+            return Jugador(nombre: "", colorAvatar: .pink)
+        }
+        return motor.jugadores[turno % motor.jugadores.count]
     }
     
     var body: some View {
-        VStack(spacing: 25) {
+        VStack(spacing: 24) {
+            // Barra superior minimalista
             HStack {
-                Button("Salir") {
+                Button {
                     enPartida = false
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Salir")
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(.white.opacity(0.6))
                 }
-                .foregroundColor(.gray)
+                
                 Spacer()
-                Text("Ronda \(turno + 1)")
-                    .font(.caption).bold()
-                    .padding(.horizontal, 12)
+                
+                Text("RONDA \(turno + 1)")
+                    .font(.caption.bold())
+                    .tracking(1.2)
+                    .foregroundColor(.white.opacity(0.7))
+                    .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.1))
+                    .background(Color.white.opacity(0.08))
                     .clipShape(Capsule())
+                
+                Spacer()
+                
+                // Botón para quitar o añadir jugadores en mitad de la partida
+                Button {
+                    mostrarGestionJugadores = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "person.crop.circle.badge.minus")
+                        Text("\(motor.jugadores.count)")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.orange)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.orange.opacity(0.15))
+                    .clipShape(Capsule())
+                }
             }
+            .padding(.horizontal)
+            .padding(.top, 8)
             
-            // Avatar y nombre del jugador del turno
-            VStack(spacing: 8) {
-                Image(uiImage: jugadorActual.selfieInicial)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 80, height: 80)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(Color.pink, lineWidth: 3))
+            // Indicador de turno del jugador
+            VStack(spacing: 10) {
+                Circle()
+                    .fill(jugadorActual.colorAvatar.gradient)
+                    .frame(width: 64, height: 64)
+                    .overlay(
+                        Text(jugadorActual.inicial)
+                            .font(.title2.bold())
+                            .foregroundColor(.white)
+                    )
+                    .shadow(color: jugadorActual.colorAvatar.opacity(0.5), radius: 10)
                 
                 Text("Turno de \(jugadorActual.nombre)")
-                    .font(.title2).bold()
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
             }
             
-            // Tarjeta de pregunta
-            Text(preguntaActual)
-                .font(.title3).bold()
-                .multilineTextAlignment(.center)
-                .padding(25)
-                .frame(maxWidth: .infinity, minHeight: 240)
-                .background(
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(Color(.systemGray6))
-                        .shadow(color: .pink.opacity(0.2), radius: 15)
-                )
+            // Tarjeta central limpia
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.11), Color.white.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .stroke(Color.white.opacity(0.15), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
+                
+                VStack(spacing: 16) {
+                    Text("VERDAD INCÓMODA")
+                        .font(.caption.bold())
+                        .tracking(1.5)
+                        .foregroundColor(.orange)
+                    
+                    Text(preguntaActual)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(4)
+                        .padding(.horizontal, 24)
+                }
+                .padding(.vertical, 30)
+            }
+            .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 340)
+            .padding(.horizontal)
+            .rotation3DEffect(.degrees(rotacionTarjeta), axis: (x: 0, y: 1, z: 0))
             
             Spacer()
             
-            // Botones de acción
+            // Botones inferiores
             VStack(spacing: 14) {
                 Button {
+                    let impact = UIImpactFeedbackGenerator(style: .light)
+                    impact.impactOccurred()
                     siguienteTurno()
                 } label: {
-                    Text("Respondida (Siguiente)")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
+                    HStack {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Respondida")
+                    }
+                    .font(.headline.bold())
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .background(Color.green.opacity(0.85))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
                 
                 Button {
-                    ejecutarCastigo()
+                    activarCastigo()
                 } label: {
-                    Text("😱 ¡ME RAJO!")
-                        .font(.headline).bold()
-                        .frame(maxWidth: .infinity)
-                        .padding()
+                    HStack {
+                        Image(systemName: "flame.fill")
+                        Text("ME RAJO (RETO OBLIGATORIO)")
+                    }
+                    .font(.headline.bold())
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .background(
+                        LinearGradient(colors: [.red, .pink], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: .red.opacity(0.35), radius: 10, y: 5)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
             }
+            .padding(.horizontal)
+            .padding(.bottom, 16)
         }
-        .padding()
         .onAppear {
             preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
         }
-        .sheet(isPresented: $mostrarCastigo) {
-            CastigoView(jugador: jugadorActual, foto: fotoCastigo) {
-                mostrarCastigo = false
+        .sheet(isPresented: $mostrarReto) {
+            RetoCastigoView(jugador: jugadorActual, reto: retoActual) {
+                mostrarReto = false
                 siguienteTurno()
             }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $mostrarGestionJugadores) {
+            GestionJugadoresEnVivoView(motor: motor) {
+                // Si quedan menos de 2 jugadores, volvemos al inicio
+                if motor.jugadores.count < 2 {
+                    mostrarGestionJugadores = false
+                    enPartida = false
+                } else {
+                    // Regeneramos la pregunta para evitar que mencione a alguien que ya se fue
+                    preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
     }
     
-    func siguienteTurno() {
+    private func siguienteTurno() {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
+            rotacionTarjeta += 360
+        }
         turno += 1
         preguntaActual = motor.generarPreguntaPara(indiceTurno: turno)
     }
     
-    func ejecutarCastigo() {
-        // Vibración de alarma al rajarse
+    private func activarCastigo() {
         let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.error)
+        generator.notificationOccurred(.warning)
         
-        // Saca una foto encontrada en el carrete o, si no hay, su selfie inicial
-        fotoCastigo = jugadorActual.fotosEncontradas.randomElement() ?? jugadorActual.selfieInicial
-        mostrarCastigo = true
+        let indice = turno % motor.jugadores.count
+        motor.jugadores[indice].rajadas += 1
+        retoActual = motor.generarRetoCastigoPara(indiceTurno: turno)
+        mostrarReto = true
     }
 }
 
-// PANTALLA 3: Exposición pública al rajarse
-struct CastigoView: View {
-    let jugador: Jugador
-    let foto: UIImage?
-    let alContinuar: () -> Void
+// PANTALLA MODAL: Quitar o añadir jugadores sin cortar la partida
+struct GestionJugadoresEnVivoView: View {
+    @ObservedObject var motor: MotorSinFiltro
+    @Environment(\.dismiss) var dismiss
+    @State private var nuevoNombre = ""
+    let alCambiarJugadores: () -> Void
     
     var body: some View {
-        VStack(spacing: 20) {
-            Text("🚨 SIN FILTRO EXPOSE 🚨")
-                .font(.headline).bold()
-                .foregroundColor(.red)
-                .padding(.top)
+        ZStack {
+            Color(red: 0.08, green: 0.08, blue: 0.11)
+                .ignoresSafeArea()
             
-            Text("\(jugador.nombre) ha preferido enseñar esto antes que responder:")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.gray)
-            
-            if let img = foto {
-                Image(uiImage: img)
-                    .resizable()
-                    .scaledToFit()
-                    .cornerRadius(16)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color.red, lineWidth: 4)
-                    )
-                    .shadow(radius: 10)
+            VStack(spacing: 20) {
+                Text("Jugadores en partida")
+                    .font(.title3.bold())
+                    .foregroundColor(.white)
+                    .padding(.top, 24)
+                
+                // Opción rápida para añadir a alguien que llegue tarde
+                HStack(spacing: 10) {
+                    TextField("Añadir jugador tardón...", text: $nuevoNombre)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    
+                    Button {
+                        motor.agregarJugador(nombre: nuevoNombre)
+                        nuevoNombre = ""
+                        alCambiarJugadores()
+                    } label: {
+                        Image(systemName: "plus")
+                            .bold()
+                            .foregroundColor(.white)
+                            .frame(width: 44, height: 44)
+                            .background(Color.orange)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .disabled(nuevoNombre.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                .padding(.horizontal)
+                
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
+                            HStack(spacing: 14) {
+                                Circle()
+                                    .fill(jugador.colorAvatar.gradient)
+                                    .frame(width: 38, height: 38)
+                                    .overlay(
+                                        Text(jugador.inicial)
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(.white)
+                                    )
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(jugador.nombre)
+                                        .font(.body.weight(.semibold))
+                                        .foregroundColor(.white)
+                                    if jugador.rajadas > 0 {
+                                        Text("Se ha rajado \(jugador.rajadas) \(jugador.rajadas == 1 ? "vez" : "veces")")
+                                            .font(.caption)
+                                            .foregroundColor(.red.opacity(0.8))
+                                    }
+                                }
+                                
+                                Spacer()
+                                
+                                Button {
+                                    withAnimation {
+                                        motor.jugadores.remove(at: index)
+                                        alCambiarJugadores()
+                                    }
+                                } label: {
+                                    Text("Quitar")
+                                        .font(.caption.bold())
+                                        .foregroundColor(.red)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(Color.red.opacity(0.15))
+                                        .clipShape(Capsule())
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.06))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Volver al juego")
+                        .font(.headline.bold())
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.white.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 16)
             }
-            
-            Spacer()
-            
-            Button {
-                alContinuar()
-            } label: {
-                Text("Asumir la vergüenza y seguir")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.orange)
         }
-        .padding()
+    }
+}
+
+// PANTALLA 3: Modal elegante con el reto obligatorio
+struct RetoCastigoView: View {
+    let jugador: Jugador
+    let reto: String
+    let alCompletar: () -> Void
+    
+    var body: some View {
+        ZStack {
+            Color(red: 0.09, green: 0.05, blue: 0.07)
+                .ignoresSafeArea()
+            
+            VStack(spacing: 24) {
+                VStack(spacing: 8) {
+                    Text("🔥 RETO DE CASTIGO 🔥")
+                        .font(.caption.bold())
+                        .tracking(2)
+                        .foregroundColor(.red)
+                    
+                    Text("\(jugador.nombre) se ha rajado")
+                        .font(.title2.bold())
+                        .foregroundColor(.white)
+                }
+                .padding(.top, 24)
+                
+                Text(reto)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .padding(24)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.white.opacity(0.07))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(Color.red.opacity(0.4), lineWidth: 1.5)
+                    )
+                    .padding(.horizontal)
+                
+                Spacer()
+                
+                Button {
+                    let impact = UIImpactFeedbackGenerator(style: .medium)
+                    impact.impactOccurred()
+                    alCompletar()
+                } label: {
+                    Text("Reto cumplido, siguiente turno")
+                        .font(.headline.bold())
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 18)
+                        .background(
+                            LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 20)
+            }
+        }
     }
 }
