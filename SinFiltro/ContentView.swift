@@ -56,6 +56,12 @@ class MotorSinFiltro: ObservableObject {
         }
     }
     
+    func quitarJugador(_ jugador: Jugador) {
+        withAnimation {
+            jugadores.removeAll { $0.id == jugador.id }
+        }
+    }
+    
     func generarPreguntaPara(indiceTurno: Int) -> String {
         guard !jugadores.isEmpty else { return "" }
         let jugador1 = jugadores[indiceTurno % jugadores.count]
@@ -174,7 +180,7 @@ struct RegistroJugadoresView: View {
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 10) {
-                        ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
+                        ForEach(motor.jugadores) { jugador in
                             HStack(spacing: 14) {
                                 Circle()
                                     .fill(jugador.colorAvatar.gradient)
@@ -192,9 +198,7 @@ struct RegistroJugadoresView: View {
                                 Spacer()
                                 
                                 Button {
-                                    withAnimation {
-                                        motor.jugadores.remove(at: index)
-                                    }
+                                    motor.quitarJugador(jugador)
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
                                         .foregroundStyle(Color(white: 1.0, opacity: 0.3))
@@ -480,7 +484,7 @@ struct GestionJugadoresEnVivoView: View {
                 
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 10) {
-                        ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
+                        ForEach(motor.jugadores) { jugador in
                             HStack(spacing: 14) {
                                 Circle()
                                     .fill(jugador.colorAvatar.gradient)
@@ -505,10 +509,8 @@ struct GestionJugadoresEnVivoView: View {
                                 Spacer()
                                 
                                 Button {
-                                    withAnimation {
-                                        motor.jugadores.remove(at: index)
-                                        alCambiarJugadores()
-                                    }
+                                    motor.quitarJugador(jugador)
+                                    alCambiarJugadores()
                                 } label: {
                                     Text("Quitar")
                                         .font(.caption.bold())
