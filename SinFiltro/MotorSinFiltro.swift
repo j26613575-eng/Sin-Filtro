@@ -16,7 +16,6 @@ class MotorSinFiltro: ObservableObject {
     @Published var escaneando = false
     @Published var progresoEscaneo: Double = 0.0
     
-    // Banco de preguntas incómodas ({J1} = jugador del turno, {J2} = otro jugador al azar)
     let bancoPreguntas = [
         "{J1}, sé 100 % honesto: ¿quién de esta habitación crees que tiene peor gusto vistiendo?",
         "{J1}, si tuvieras que borrar de tu vida para siempre a {J2} o a tu ex más reciente, ¿a quién eliges y por qué?",
@@ -30,28 +29,51 @@ class MotorSinFiltro: ObservableObject {
         "{J1}, si todos aquí tuvieran que votar quién acaba antes detenido por una tontería, ¿por qué te votarían a ti?"
     ]
     
-    // Extrae la huella matemática de la cara usando Apple Vision
-    func obtenerHuellaFacial(de imagen: UIImage) async -> VNFeaturePrintObservation? {
-        guard let cgImage = imagen.cgImage else { return nil }
-        let request = VNGenerateFaceprintRequest()
+    // Detecta las caras en la foto y extrae la huella matemática de cada rostro
+    func obtenerHuellasDeCaras(en imagen: UIImage) async -> [VNFeaturePrintObservation] {
+        guard let cgImage = imagen.cgImage else { return [] }
+        
+        let faceRequest = VNDetectFaceRectanglesRequest()
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         
         do {
-            try handler.perform([request])
-            return request.results?.first as? VNFeaturePrintObservation
+            try handler.perform([faceRequest])
+            guard let caras = faceRequest.results, !caras.isEmpty else { return [] }
+            
+            var huellas: [VNFeaturePrintObservation] = []
+            let width = CGFloat(cgImage.width)
+            let height = CGFloat(cgImage.height)
+            
+            for cara in caras {
+                // Convertir coordenadas normalizadas de Vision a píxeles de la imagen
+                let rect = CGRect(
+                    x: cara.boundingBox.origin.x * width,
+                    y: (1 - cara.boundingBox.origin.y - cara.boundingBox.height) * height,
+                    width: cara.boundingBox.width * width,
+                    height: cara.boundingBox.height * height
+                )
+                
+                if let caraRecortada = cgImage.cropping(to: rect) {
+                    let printRequest = VNGenerateImageFeaturePrintRequest()
+                    let printHandler = VNImageRequestHandler(cgImage: caraRecortada, options: [:])
+                    try printHandler.perform([printRequest])
+                    if let resultado = printRequest.results?.first as? VNFeaturePrintObservation {
+                        huellas.append(resultado)
+                    }
+                }
+            }
+            return huellas
         } catch {
-            return nil
+            return []
         }
     }
     
-    // Registra un jugador nuevo con su foto
     func registrarJugador(nombre: String, selfie: UIImage) async {
-        let huella = await obtenerHuellaFacial(de: selfie)
-        let nuevo = Jugador(nombre: nombre, selfieInicial: selfie, huellaFacial: huella)
+        let huellas = await obtenerHuellasDeCaras(en: selfie)
+        let nuevo = Jugador(nombre: nombre, selfieInicial: selfie, huellaFacial: huellas.first)
         jugadores.append(nuevo)
     }
     
-    // Escanea las últimas 80 fotos del carrete en busca de las caras de los jugadores
     func escanearGaleria() async {
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
         guard status == .authorized || status == .limited else { return }
@@ -77,7 +99,7 @@ class MotorSinFiltro: ObservableObject {
         
         for i in 0..<total {
             let asset = assets.object(at: i)
-            manager.requestImage(for: asset, targetSize: CGSize(width: 500, height: 500), contentMode: .aspectFit, options: reqOptions) { imagen, _ in
+            manager.requestImage(for: asset, targetSize: CGSize(width: 600, height: 600), contentMode: .aspectFit, options: reqOptions) { imagen, _ in
                 if let img = imagen {
                     Task {
                         await self.compararConJugadores(imagen: img)
@@ -91,20 +113,23 @@ class MotorSinFiltro: ObservableObject {
     }
     
     private func compararConJugadores(imagen: UIImage) async {
-        guard let huellaFoto = await obtenerHuellaFacial(de: imagen) else { return }
+        let huellasEnFoto = await obtenerHuellasDeCaras(en: imagen)
+        guard !huellasEnFoto.isEmpty else { return }
         
         for index in jugadores.indices {
             guard let huellaJugador = jugadores[index].huellaFacial else { continue }
-            var distancia: Float = 0
             
-            do {
-                try huellaJugador.computeDistance(&distancia, to: huellaFoto)
-                // Umbral de similitud facial (0.55 funciona bien en interiores)
-                if distancia < 0.55 {
-                    jugadores[index].fotosEncontradas.append(imagen)
+            for huellaCara in huellasEnFoto {
+                var distancia: Float = 0
+                do {
+                    try huellaJugador.computeDistance(&distancia, to: huellaCara)
+                    if distancia < 0.65 {
+                        jugadores[index].fotosEncontradas.append(imagen)
+                        break
+                    }
+                } catch {
+                    continue
                 }
-            } catch {
-                continue
             }
         }
     }
