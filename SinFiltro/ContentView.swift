@@ -12,17 +12,14 @@ class NarradorVoz: ObservableObject {
         guard vozActiva else { return }
         sintetizador.stopSpeaking(at: .immediate)
         
-        // Limpiamos emojis para que la voz los lea fluido
         let textoLimpio = texto.replacingOccurrences(of: "🔥", with: "")
         let utterance = AVSpeechUtterance(string: textoLimpio)
         utterance.voice = AVSpeechSynthesisVoice(language: "es-ES")
         
         if esCastigo {
-            // Tono más grave y dramático para los castigos
             utterance.pitchMultiplier = 0.85
             utterance.rate = 0.48
         } else {
-            // Tono natural y con ritmo de presentador
             utterance.pitchMultiplier = 1.05
             utterance.rate = 0.50
         }
@@ -52,11 +49,14 @@ struct Jugador: Identifiable, Hashable {
 class MotorSinFiltro: ObservableObject {
     @Published var jugadores: [Jugador] = []
     
+    private var indicesPreguntasUsadas: Set<Int> = []
+    private var indicesRetosUsados: Set<Int> = []
+    
     private let coloresDisponibles: [Color] = [
         .pink, .orange, .purple, .blue, .mint, .indigo, .red, .teal
     ]
     
-    // Banco de preguntas incómodas y de pura risa
+    // 45 PREGUNTAS INCÓMODAS Y DE RISA
     let bancoPreguntas = [
         "{J1}, ¿cuál ha sido el momento más 'tierra trágame' de tu vida en un baño ajeno o público? Cuéntalo con detalles.",
         "{J1}, sé sincero: si {J2} y tú os quedáis atrapados en una isla desierta, ¿cuántos días tardarías en comértelo y por qué?",
@@ -71,10 +71,41 @@ class MotorSinFiltro: ObservableObject {
         "{J1}, cuenta la vez que más vergüenza ajena sentiste por culpa de un amigo o familiar en público.",
         "{J1}, ¿qué es lo más infantil que sigues haciendo a escondidas cuando crees que nadie te mira?",
         "{J1}, si {J2} fuera el protagonista de una película de terror, ¿por qué tontería moriría en los primeros cinco minutos?",
-        "{J1}, lee en voz alta el último audio que mandaste por WhatsApp pero con voz de tráiler de película de acción."
+        "{J1}, lee en voz alta el último audio que mandaste por WhatsApp pero con voz de tráiler de película de acción.",
+        "{J1}, ¿cuál es el mensaje más vergonzoso que has mandado a la persona equivocada o borracho/a?",
+        "{J1}, si tuvieras que sobrevivir a un apocalipsis zombi haciendo equipo solo con {J2}, ¿quién moriría primero y por culpa de quién?",
+        "{J1}, di en voz alta cuál fue tu primer correo electrónico ridículo de cuando eras pequeño o tu contraseña más absurda.",
+        "{J1}, ¿alguna vez has fingido estar hablando por teléfono para evitar saludar a alguien? Haz la actuación ahora mismo.",
+        "{J1}, ¿qué es lo más raro que has comido cuando tenías hambre y no quedaba nada en la nevera?",
+        "{J1}, si pudieras borrar un recuerdo de la mente de {J2} para que no te pueda chantajear nunca, ¿cuál sería?",
+        "{J1}, cuenta una mentira que hayas mantenido tanto tiempo que ya no sabes cómo salir de ella.",
+        "{J1}, ¿cuál ha sido tu peor corte de pelo o tu peor época vistiendo? Si tienes foto y la enseñas, todos te aplauden; si no, cuéntalo.",
+        "{J1}, ¿qué canción súper comercial o vergonzosa te sabes entera y cantas a gritos en la ducha?",
+        "{J1}, si {J2} se presentara a presidente del gobierno, ¿cuál sería el primer escándalo por el que dimitiría?",
+        "{J1}, ¿alguna vez te has reído en un momento súper serio (un funeral, una bronca, una boda)? Cuenta qué pasó.",
+        "{J1}, enseña las últimas 3 personas que has buscado en la lupa de Instagram, o dale a Me rajo sin excusas.",
+        "{J1}, ¿qué es lo más tacaño que has hecho o has visto hacer a alguien por no gastar unos euros?",
+        "{J1}, si fueras un objeto de la casa de {J2}, ¿qué objeto serías y qué cosas turbias habrías visto?",
+        "{J1}, imita la risa de {J2} lo más exagerado posible. Si nadie del grupo se ríe, te rajas.",
+        "{J1}, ¿cuál es el rumor más absurdo que han inventado sobre ti o que tú has ayudado a difundir?",
+        "{J1}, confiesa qué manía rara tienes antes de irte a dormir que nadie de aquí sabe.",
+        "{J1}, si tuvieras que darle un premio Oscar a alguien de esta sala por 'Mejor actor dramático cuando se enfada', ¿a quién se lo das?",
+        "{J1}, ¿alguna vez has roto algo en casa de un amigo o en una tienda y has disimulado como si no hubiera pasado nada?",
+        "{J1}, di qué es lo primero que pensaste de {J2} el día que lo conociste, sin suavizarlo.",
+        "{J1}, ¿cuál ha sido tu mayor fracaso intentando ligar o hacerte el interesante delante de alguien?",
+        "{J1}, abre tus notas del móvil y lee la nota más rara o sin contexto que tengas guardada.",
+        "{J1}, ¿qué película o serie famosa no has visto nunca y siempre finges haber visto para no quedar mal?",
+        "{J1}, si {J2} tuviera un canal de YouTube, ¿de qué temática absurda sería y cuántos suscriptores tendría?",
+        "{J1}, cuenta la vez que más miedo pasaste por una tontería que luego no era nada.",
+        "{J1}, ¿qué es lo más caro que has comprado por impulso y que acabó cogiendo polvo en un cajón?",
+        "{J1}, haz la cara que pones cuando alguien te cuenta un chiste malísimo pero tienes que reírte por compromiso.",
+        "{J1}, ¿a quién de esta sala NO le dejarías conducir tu coche ni aunque fuera una emergencia?",
+        "{J1}, confiesa cuál ha sido tu peor regalo recibido y qué cara pusiste al abrirlo.",
+        "{J1}, si tu vida fuera un meme, ¿qué frase llevaría escrita arriba y abajo?",
+        "{J1}, dile a {J2} cuál crees que es su mayor vicio o adicción inconfesable."
     ]
     
-    // Banco de retos de risa e incómodos cuando alguien pulsa "¡ME RAJO!"
+    // 30 RETOS DE CASTIGO OBLIGATORIOS Y DE RISA
     let bancoRetosCastigo = [
         "Ponte de pie, mira a {J2} a los ojos y pídele matrimonio como si estuvieras en una telenovela mexicana llorando, durante 15 segundos sin reírte.",
         "Manda un audio de 4 segundos al último chat de WhatsApp diciendo únicamente: 'Ya he escondido el paquete, no mires atrás' y guarda el móvil 10 minutos.",
@@ -85,7 +116,27 @@ class MotorSinFiltro: ObservableObject {
         "Ponte en medio de la sala y haz el baile más ridículo que sepas sin música durante 15 segundos mientras todos te miran serios.",
         "Deja que {J2} entre en tu Instagram y dé Me gusta a una foto de hace más de dos años de quien él decida.",
         "Di un trabalenguas rápido tres veces seguidas; si te trabas una sola vez, tienes que darle un abrazo dramático a {J2} pidiéndole perdón.",
-        "Canta el estribillo de tu canción favorita como si estuvieras cantando ópera en un teatro lleno."
+        "Canta el estribillo de tu canción favorita como si estuvieras cantando ópera en un teatro lleno.",
+        "Ponte un calcetín o una servilleta en la cabeza a modo de sombrero elegante y no te lo quites durante las próximas 3 rondas.",
+        "Haz 10 sentadillas mientras narras en voz alta lo que estás desayunando mañana como si fueras un comentarista de fútbol.",
+        "Deja que {J2} escriba un tuit, estado de WhatsApp o nota de Instagram desde tu móvil con un máximo de 5 palabras.",
+        "Actúa como un robot sin batería durante 20 segundos intentando pedirle un vaso de agua a {J2}.",
+        "Enseña tu galería de fotos y deja que {J2} elija una foto tuya para ponerla de fondo de pantalla durante 1 hora.",
+        "Habla en tercera persona refiriéndote a ti mismo por tu nombre completo hasta que acabe la ronda.",
+        "Haz el sonido de una sirena de ambulancia a todo pulmón mientras das una vuelta alrededor de {J2}.",
+        "Manda el sticker más raro que tengas en WhatsApp al grupo de familia o al último grupo activo que tengas.",
+        "Intenta venderle un zapato tuyo a {J2} durante 20 segundos como si fuera el invento más revolucionario del siglo XXI.",
+        "Quédate congelado como una estatua en una pose ridícula hasta que vuelva a ser el turno de {J2}.",
+        "Haz tu mejor imitación de un bebé llorando porque se le ha caído el chupete durante 10 segundos.",
+        "Deja que {J2} te dibuje un bigote o un lunar con un bolígrafo (o con lo que haya) en la cara.",
+        "Lee el último mensaje que recibiste por WhatsApp como si estuvieras dando una noticia de última hora súper trágica en el telediario.",
+        "Camina a cámara lenta desde una punta de la habitación hasta la otra con cara de modelo de pasarela.",
+        "Haz 5 flexiones (o inténtalo con todas tus fuerzas) mientras dices 'Soy una máquina' en cada repetición.",
+        "Pon cara de estar oliendo algo podrido cada vez que {J2} hable durante los próximos 5 minutos.",
+        "Inventa un rap improvisado de 4 versos sobre lo bien que viste {J2} hoy.",
+        "Llama por teléfono a un amigo que no esté aquí, dile '¿Sabes qué hora es?' y cuando responda dile 'Hora de que me quieras' y cuelga.",
+        "Haz de estatua de cera: deja que {J2} coloque tus brazos y tu cara en la postura más absurda posible y aguanta 15 segundos.",
+        "Di el abecedario al revés; por cada letra en la que te equivoques, tienes que hacer un sonido de animal distinto."
     ]
     
     func agregarJugador(nombre: String) {
@@ -103,13 +154,27 @@ class MotorSinFiltro: ObservableObject {
         }
     }
     
+    func reiniciarHistorial() {
+        indicesPreguntasUsadas.removeAll()
+        indicesRetosUsados.removeAll()
+    }
+    
     func generarPreguntaPara(indiceTurno: Int) -> String {
         guard !jugadores.isEmpty else { return "" }
         let jugador1 = jugadores[indiceTurno % jugadores.count]
         let otros = jugadores.filter { $0.id != jugador1.id }
         let jugador2 = otros.randomElement() ?? jugador1
         
-        let plantilla = bancoPreguntas.randomElement() ?? ""
+        // Si ya salieron todas las preguntas, reiniciamos la baraja
+        if indicesPreguntasUsadas.count >= bancoPreguntas.count {
+            indicesPreguntasUsadas.removeAll()
+        }
+        
+        let disponibles = bancoPreguntas.indices.filter { !indicesPreguntasUsadas.contains($0) }
+        let indiceElegido = disponibles.randomElement() ?? 0
+        indicesPreguntasUsadas.insert(indiceElegido)
+        
+        let plantilla = bancoPreguntas[indiceElegido]
         return plantilla
             .replacingOccurrences(of: "{J1}", with: jugador1.nombre)
             .replacingOccurrences(of: "{J2}", with: jugador2.nombre)
@@ -121,7 +186,16 @@ class MotorSinFiltro: ObservableObject {
         let otros = jugadores.filter { $0.id != jugador1.id }
         let jugador2 = otros.randomElement() ?? jugador1
         
-        let plantilla = bancoRetosCastigo.randomElement() ?? ""
+        // Si ya salieron todos los retos, reiniciamos la baraja
+        if indicesRetosUsados.count >= bancoRetosCastigo.count {
+            indicesRetosUsados.removeAll()
+        }
+        
+        let disponibles = bancoRetosCastigo.indices.filter { !indicesRetosUsados.contains($0) }
+        let indiceElegido = disponibles.randomElement() ?? 0
+        indicesRetosUsados.insert(indiceElegido)
+        
+        let plantilla = bancoRetosCastigo[indiceElegido]
         return plantilla
             .replacingOccurrences(of: "{J1}", with: jugador1.nombre)
             .replacingOccurrences(of: "{J2}", with: jugador2.nombre)
@@ -261,6 +335,7 @@ struct RegistroJugadoresView: View {
                 campoEnfocado = false
                 let impact = UIImpactFeedbackGenerator(style: .medium)
                 impact.impactOccurred()
+                motor.reiniciarHistorial()
                 enPartida = true
             } label: {
                 Text("EMPEZAR PARTIDA")
@@ -336,7 +411,6 @@ struct PartidaView: View {
                 Spacer()
                 
                 HStack(spacing: 8) {
-                    // Botón activar/silenciar voz
                     Button {
                         narrador.vozActiva.toggle()
                         if narrador.vozActiva {
@@ -353,7 +427,6 @@ struct PartidaView: View {
                             .clipShape(Circle())
                     }
                     
-                    // Botón quitar/añadir jugadores
                     Button {
                         mostrarGestionJugadores = true
                     } label: {
@@ -388,7 +461,6 @@ struct PartidaView: View {
                     .foregroundStyle(.white)
             }
             
-            // Tarjeta central (tocarla repite la voz en alto)
             ZStack {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
@@ -410,7 +482,7 @@ struct PartidaView: View {
                         .foregroundStyle(.orange)
                     
                     Text(preguntaActual)
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(size: 21, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
@@ -423,7 +495,7 @@ struct PartidaView: View {
                 }
                 .padding(.vertical, 26)
             }
-            .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 350)
+            .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 360)
             .padding(.horizontal)
             .rotation3DEffect(.degrees(rotacionTarjeta), axis: (x: 0, y: 1, z: 0))
             .onTapGesture {
