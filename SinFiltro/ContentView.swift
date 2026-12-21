@@ -172,7 +172,7 @@ struct RegistroJugadoresView: View {
                 }
                 Spacer()
             } else {
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 10) {
                         ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
                             HStack(spacing: 14) {
@@ -478,7 +478,7 @@ struct GestionJugadoresEnVivoView: View {
                 }
                 .padding(.horizontal)
                 
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(spacing: 10) {
                         ForEach(Array(motor.jugadores.enumerated()), id: \.element.id) { index, jugador in
                             HStack(spacing: 14) {
